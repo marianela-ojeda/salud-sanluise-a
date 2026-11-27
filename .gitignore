@@ -280,5 +280,5 @@ def menu():
 
 
 # INICIO DEL PROGRAMA
-if __name__ == "__main__":
-    menu()
+if _name_ == "_main_":
+    menu(
