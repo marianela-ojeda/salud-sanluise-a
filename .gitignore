@@ -1,4 +1,4 @@
-# PROYECTO: Salud Sanluiseña (MediPalmar)
+# PROYECTO: Salud Sanluiseña
 # Sistema de consulta de médicos de turno
 # San Luis del Palmar - Corrientes
 
@@ -272,7 +272,7 @@ def menu():
             medicos_por_dia()
 
         elif opcion == "5":
-            print("Gracias por utilizar MediPalmar.")
+            print("Gracias por utilizar Salud Sanluiseña.")
             break
 
         else:
