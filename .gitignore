@@ -1,223 +1,284 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+# PROYECTO: Salud Sanluiseña (MediPalmar)
+# Sistema de consulta de médicos de turno
+# San Luis del Palmar - Corrientes
 
-# C extensions
-*.so
+import unicodedata
+from datetime import datetime
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+# Días sin acentos (así se guardan y se comparan)
+DIAS = ["lunes", "martes", "miercoles", "jueves",
+        "viernes", "sabado", "domingo"]
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
+# Para mostrar los días con acento
+DIAS_CON_ACENTO = {"miercoles": "miércoles", "sabado": "sábado"}
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+# Horario de atención general
+HORA_APERTURA = "06:00"
+HORA_CIERRE = "20:00"
+HORA_CORTE_TURNOS = "13:00"   # antes = turno mañana, desde acá = turno tarde
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py.cover
-*.lcov
-.hypothesis/
-.pytest_cache/
-cover/
+# Dirección única para todos los médicos
+DIRECCION = "Av. San Martín 450, San Luis del Palmar"
 
-# Translations
-*.mo
-*.pot
+# Lista de médicos (14 en total)
+medicos = [
+    # ---------- TURNO MAÑANA (06:00 a 13:00) ----------
+    {"nombre": "Carlos", "apellido": "Benítez", "especialidad": "Clínica médica",
+     "centro": "Centro de Salud A",
+     "dias": ["lunes", "miercoles", "viernes"],
+     "hora_inicio": "06:00", "hora_fin": "12:00"},
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+    {"nombre": "Laura", "apellido": "Fernández", "especialidad": "Pediatría",
+     "centro": "Centro de Salud B",
+     "dias": ["lunes", "martes", "jueves"],
+     "hora_inicio": "07:00", "hora_fin": "13:00"},
 
-# Flask stuff:
-instance/
-.webassets-cache
+    {"nombre": "Roberto", "apellido": "Acosta", "especialidad": "Cardiología",
+     "centro": "Centro de Salud A",
+     "dias": ["martes", "jueves"],
+     "hora_inicio": "08:00", "hora_fin": "12:00"},
 
-# Scrapy stuff:
-.scrapy
+    {"nombre": "Silvia", "apellido": "Romero", "especialidad": "Ginecología",
+     "centro": "Centro de Salud C",
+     "dias": ["martes", "miercoles", "viernes"],
+     "hora_inicio": "06:00", "hora_fin": "12:00"},
 
-# Sphinx documentation
-docs/_build/
+    {"nombre": "Martín", "apellido": "Duarte", "especialidad": "Traumatología",
+     "centro": "Centro de Salud B",
+     "dias": ["lunes", "miercoles"],
+     "hora_inicio": "08:00", "hora_fin": "13:00"},
 
-# PyBuilder
-.pybuilder/
-target/
+    {"nombre": "Ana", "apellido": "Villalba", "especialidad": "Dermatología",
+     "centro": "Centro de Salud C",
+     "dias": ["jueves", "viernes"],
+     "hora_inicio": "07:00", "hora_fin": "11:00"},
 
-# Jupyter Notebook
-.ipynb_checkpoints
+    {"nombre": "Gustavo", "apellido": "Ledesma", "especialidad": "Odontología",
+     "centro": "Centro de Salud A",
+     "dias": ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado"],
+     "hora_inicio": "06:00", "hora_fin": "13:00"},
 
-# IPython
-profile_default/
-ipython_config.py
+    # ---------- TURNO TARDE (13:00 a 20:00) ----------
+    {"nombre": "Marcela", "apellido": "Ojeda", "especialidad": "Pediatría",
+     "centro": "Centro de Salud B",
+     "dias": ["lunes", "miercoles", "viernes"],
+     "hora_inicio": "14:00", "hora_fin": "20:00"},
 
-# pyenv
-#   For a library or package, you might want to ignore these files since the code is
-#   intended to run in multiple environments; otherwise, check them in:
-# .python-version
+    {"nombre": "Federico", "apellido": "Giménez", "especialidad": "Clínica médica",
+     "centro": "Centro de Salud A",
+     "dias": ["martes", "jueves", "sabado"],
+     "hora_inicio": "13:00", "hora_fin": "19:00"},
 
-# pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
-#   having no cross-platform support, pipenv may install dependencies that don't work, or not
-#   install all needed dependencies.
-# Pipfile.lock
+    {"nombre": "Patricia", "apellido": "Sosa", "especialidad": "Oftalmología",
+     "centro": "Centro de Salud C",
+     "dias": ["lunes", "jueves"],
+     "hora_inicio": "14:00", "hora_fin": "18:00"},
 
-# uv
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-# uv.lock
+    {"nombre": "Diego", "apellido": "Maidana", "especialidad": "Neurología",
+     "centro": "Centro de Salud B",
+     "dias": ["martes", "viernes"],
+     "hora_inicio": "15:00", "hora_fin": "20:00"},
 
-# poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
+    {"nombre": "Natalia", "apellido": "Cabrera", "especialidad": "Nutrición",
+     "centro": "Centro de Salud A",
+     "dias": ["lunes", "martes", "miercoles"],
+     "hora_inicio": "13:00", "hora_fin": "17:00"},
 
-# pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
-#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
-#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
-# pdm.lock
-# pdm.toml
-.pdm-python
-.pdm-build/
+    {"nombre": "Héctor", "apellido": "Vallejos", "especialidad": "Urología",
+     "centro": "Centro de Salud C",
+     "dias": ["miercoles", "jueves"],
+     "hora_inicio": "16:00", "hora_fin": "20:00"},
 
-# pixi
-#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
-#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
-#   in the .venv directory. It is recommended not to include this directory in version control.
-.pixi/*
-!.pixi/config.toml
+    {"nombre": "Lucía", "apellido": "Medina", "especialidad": "Psicología",
+     "centro": "Centro de Salud B",
+     "dias": ["viernes", "sabado"],
+     "hora_inicio": "14:00", "hora_fin": "20:00"},
+]
 
-# PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-__pypackages__/
 
-# Celery stuff
-celerybeat-schedule*
-celerybeat.pid
+# ---------- FUNCIONES AUXILIARES ----------
 
-# Redis
-*.rdb
-*.aof
-*.pid
+def normalizar(texto):
+    """Pasa a minúsculas, saca espacios y quita acentos."""
+    texto = unicodedata.normalize("NFD", texto)
+    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn")
+    return texto.lower().strip()
 
-# RabbitMQ
-mnesia/
-rabbitmq/
-rabbitmq-data/
 
-# ActiveMQ
-activemq-data/
+def nombre_dia(dia):
+    """Devuelve el día con acento para mostrarlo."""
+    return DIAS_CON_ACENTO.get(dia, dia)
 
-# SageMath parsed files
-*.sage.py
 
-# Environments
-.env
-.envrc
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+def convertir_hora(texto):
+    """Convierte 'HH:MM' a objeto time. Devuelve None si es inválida."""
+    try:
+        return datetime.strptime(texto.strip(), "%H:%M").time()
+    except ValueError:
+        return None
 
-# Conda environments
-conda-meta/
 
-# Spyder project settings
-.spyderproject
-.spyproject
+def pedir_dia(mensaje):
+    """Pide un día válido (lunes a domingo, con o sin acento)."""
+    while True:
+        dia = normalizar(input(mensaje))
+        if dia in DIAS:
+            return dia
+        print("Día inválido. Escribí uno de: lunes, martes, miércoles,")
+        print("jueves, viernes, sábado o domingo.")
 
-# Rope project settings
-.ropeproject
 
-# mkdocs/Zensical documentation
-/site
+def pedir_hora(mensaje):
+    """Pide una hora válida y la devuelve como texto 'HH:MM'."""
+    while True:
+        hora = convertir_hora(input(mensaje))
+        if hora is not None:
+            return hora.strftime("%H:%M")
+        print("Formato incorrecto. Usá HH:MM, por ejemplo 10:30.")
 
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
 
-# Pyre type checker
-.pyre/
+def dias_en_texto(medico):
+    """Devuelve los días de atención como texto: 'lunes, miércoles'."""
+    return ", ".join(nombre_dia(d) for d in medico["dias"])
 
-# pytype static type analyzer
-.pytype/
 
-# Cython debug symbols
-cython_debug/
+def imprimir_medico(medico):
+    """Muestra los datos de un médico."""
+    print("Nombre:", medico["nombre"], medico["apellido"])
+    print("Especialidad:", medico["especialidad"])
+    print("Centro:", medico["centro"])
+    print("Dirección:", DIRECCION)
+    print("Días de atención:", dias_en_texto(medico))
+    print("Horario:", medico["hora_inicio"], "a", medico["hora_fin"])
 
-# PyCharm
-#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#   and can be added to the global gitignore or merged into this file.  For a more nuclear
-#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
-# .idea/
 
-# Abstra
-#   Abstra is an AI-powered process automation framework.
-#   Ignore directories containing user credentials, local state, and settings.
-#   Learn more at https://abstra.io/docs
-.abstra/
+def esta_de_turno(medico, dia, hora):
+    """Dice si el médico atiende en ese día y hora."""
+    inicio = convertir_hora(medico["hora_inicio"])
+    fin = convertir_hora(medico["hora_fin"])
+    return dia in medico["dias"] and inicio <= hora < fin
 
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore that
-#   can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, you
-#   could uncomment the following to ignore the entire vscode folder
-# .vscode/
-# Temporary file for partial code execution
-tempCodeRunnerFile.py
 
-# Ruff stuff:
-.ruff_cache/
+def es_turno_manana(medico):
+    """True si el médico atiende en el turno mañana (antes de las 13:00)."""
+    return convertir_hora(medico["hora_inicio"]) < convertir_hora(HORA_CORTE_TURNOS)
 
-# PyPI configuration file
-.pypirc
 
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
+# ---------- FUNCIONES DEL MENÚ ----------
 
-# Streamlit
-.streamlit/secrets.toml
+# FUNCION 1: Mostrar todos los médicos separados por turno
+def mostrar_medicos():
+    manana = [m for m in medicos if es_turno_manana(m)]
+    tarde = [m for m in medicos if not es_turno_manana(m)]
+
+    print("\n=== TURNO MAÑANA (06:00 a 13:00) ===")
+    for medico in manana:
+        print()
+        imprimir_medico(medico)
+
+    print("\n=== TURNO TARDE (13:00 a 20:00) ===")
+    for medico in tarde:
+        print()
+        imprimir_medico(medico)
+
+
+# FUNCION 2: Buscar por nombre o especialidad
+def buscar_medico():
+    busqueda = normalizar(input("\nIngresá el nombre o especialidad: "))
+
+    if busqueda == "":
+        print("Tenés que escribir algo para buscar.")
+        return
+
+    encontrado = False
+
+    for medico in medicos:
+        nombre_completo = normalizar(
+            medico["nombre"] + " " + medico["apellido"]
+        )
+        especialidad = normalizar(medico["especialidad"])
+
+        if busqueda in nombre_completo or busqueda in especialidad:
+            print("\nMédico encontrado:")
+            imprimir_medico(medico)
+            encontrado = True
+
+    if not encontrado:
+        print("No se encontraron médicos.")
+
+
+# FUNCION 3: Consultar médicos de turno en un día y hora
+def consultar_turno():
+    dia = pedir_dia("\nIngresá el día (ejemplo: lunes): ")
+    hora_texto = pedir_hora("Ingresá la hora (ejemplo: 10:30): ")
+    hora_consulta = convertir_hora(hora_texto)
+
+    if not (convertir_hora(HORA_APERTURA) <= hora_consulta
+            < convertir_hora(HORA_CIERRE)):
+        print("La atención es de", HORA_APERTURA, "a", HORA_CIERRE, "hs.")
+        return
+
+    encontrado = False
+
+    for medico in medicos:
+        if esta_de_turno(medico, dia, hora_consulta):
+            print("\nMÉDICO DE TURNO")
+            imprimir_medico(medico)
+            encontrado = True
+
+    if not encontrado:
+        print("No hay médicos de turno para ese día y horario.")
+
+
+# FUNCION 4: Ver todos los médicos que atienden un día
+def medicos_por_dia():
+    dia = pedir_dia("\nIngresá el día (ejemplo: lunes): ")
+
+    encontrado = False
+
+    for medico in medicos:
+        if dia in medico["dias"]:
+            print()
+            imprimir_medico(medico)
+            encontrado = True
+
+    if not encontrado:
+        print("No hay médicos que atiendan ese día.")
+
+
+# ---------- MENÚ PRINCIPAL ----------
+
+def menu():
+    while True:
+        print("\n===== Salud Sanluiseña =====")
+        print("1. Mostrar médicos (por turno)")
+        print("2. Buscar médico")
+        print("3. Consultar médico de turno")
+        print("4. Ver médicos por día")
+        print("5. Salir")
+
+        opcion = input("Elegí una opción: ").strip()
+
+        if opcion == "1":
+            mostrar_medicos()
+
+        elif opcion == "2":
+            buscar_medico()
+
+        elif opcion == "3":
+            consultar_turno()
+
+        elif opcion == "4":
+            medicos_por_dia()
+
+        elif opcion == "5":
+            print("Gracias por utilizar MediPalmar.")
+            break
+
+        else:
+            print("Opción incorrecta. Intentá nuevamente.")
+
+
+# INICIO DEL PROGRAMA
+if __name__ == "__main__":
+    menu()
